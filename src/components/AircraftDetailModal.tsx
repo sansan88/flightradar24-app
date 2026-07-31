@@ -27,6 +27,7 @@ import {
   flagEmoji,
   formatAircraftDetails,
   formatRoute,
+  routeLooksPlausible,
   type Enrichment,
   type RouteAirport,
 } from '../services/adsbdbService';
@@ -79,6 +80,7 @@ const AircraftDetailModal: React.FC<Props> = ({
   const flag = flagEmoji(details?.registered_owner_country_iso_name);
   const aircraftInfo = formatAircraftDetails(details);
   const routeInfo = formatRoute(route);
+  const routePlausible = routeLooksPlausible(details, route);
 
   return (
     <IonModal
@@ -116,7 +118,12 @@ const AircraftDetailModal: React.FC<Props> = ({
               // Kompakte Zusammenfassung, sichtbar beim 0.25-Breakpoint
               <div className="sheet-summary">
                 {aircraftInfo && <div className="sheet-aircraft">{aircraftInfo}</div>}
-                {routeInfo && <div className="sheet-route">{routeInfo}</div>}
+                {routeInfo && (
+                  <div className="sheet-route">
+                    {!routePlausible && '⚠️ '}
+                    {routeInfo}
+                  </div>
+                )}
                 <div className="sheet-stats">
                   {formatAltitude(ac.alt_baro)}
                   {ac.gs != null && ` · ${formatSpeed(ac.gs)}`}
@@ -147,6 +154,15 @@ const AircraftDetailModal: React.FC<Props> = ({
                   <IonNote>
                     Keine Routendaten verfügbar (z.&nbsp;B. Militär-, Regierungs- oder
                     Privatflug).
+                  </IonNote>
+                </IonItem>
+              )}
+              {(route?.origin || route?.destination) && !routePlausible && (
+                <IonItem lines="none">
+                  <IonNote color="warning">
+                    ⚠️ Route evtl. falsch zugeordnet: Der Airline-Code der Route passt nicht
+                    zum bekannten Betreiber ({details?.registered_owner_operator_flag_code}).
+                    Möglicherweise wurde der Callsign fehlerhaft empfangen.
                   </IonNote>
                 </IonItem>
               )}
