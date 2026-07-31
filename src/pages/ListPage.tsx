@@ -17,7 +17,12 @@ import {
 } from '@ionic/react';
 import type { Aircraft } from '../types/aircraft';
 import { callsignOf, formatAltitude, formatSpeed } from '../types/aircraft';
-import { flagEmoji, formatAircraftDetails, formatRoute } from '../services/adsbdbService';
+import {
+  flagEmoji,
+  formatAircraftDetails,
+  formatRoute,
+  routeLooksPlausible,
+} from '../services/adsbdbService';
 import { useApp } from '../state/AppContext';
 import AircraftDetailModal from '../components/AircraftDetailModal';
 import './ListPage.css';
@@ -81,6 +86,7 @@ const ListPage: React.FC = () => {
           {sorted.map((ac) => {
             const enrichment = enrichments[ac.hex];
             const route = formatRoute(enrichment?.route);
+            const routePlausible = routeLooksPlausible(enrichment?.details, enrichment?.route);
             const aircraftInfo = formatAircraftDetails(enrichment?.details);
             const flag = flagEmoji(enrichment?.details?.registered_owner_country_iso_name);
             return (
@@ -101,7 +107,12 @@ const ListPage: React.FC = () => {
                     {!isActive(ac) && <IonBadge color="warning">Inaktiv</IonBadge>}
                   </h2>
                   {aircraftInfo && <p>{aircraftInfo}</p>}
-                  {route && <p className="route-info">{route}</p>}
+                  {route && (
+                    <p className="route-info">
+                      {!routePlausible && '⚠️ '}
+                      {route}
+                    </p>
+                  )}
                   <p>
                     {formatAltitude(ac.alt_baro)}
                     {ac.gs != null && ` · ${formatSpeed(ac.gs)}`}

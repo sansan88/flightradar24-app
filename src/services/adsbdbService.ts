@@ -368,6 +368,21 @@ export interface Enrichment {
   details?: AircraftDetails;
 }
 
+/**
+ * Prüft, ob der über den (potenziell fehlerhaft empfangenen) Callsign
+ * gefundene Routen-Airline-Code zum über den Hex-Code bekannten Betreiber
+ * passt. Weichen sie ab, hat adsbdb für einen verfälschten Callsign
+ * vermutlich einen unpassenden, aber existierenden Flug gematcht (siehe
+ * https://github.com/sansan88/flightradar24-app/issues/1). Fehlt einer der
+ * beiden Werte, lässt sich nichts prüfen — dann gilt die Route als plausibel.
+ */
+export function routeLooksPlausible(details?: AircraftDetails, route?: FlightRoute): boolean {
+  const operatorIcao = details?.registered_owner_operator_flag_code;
+  const routeIcao = route?.airline?.icao ?? route?.callsign_icao?.slice(0, 3);
+  if (!operatorIcao || !routeIcao) return true;
+  return operatorIcao.toUpperCase() === routeIcao.toUpperCase();
+}
+
 export function formatRoute(route?: FlightRoute): string | null {
   if (!route?.origin && !route?.destination) return null;
   const part = (a?: RouteAirport) =>
